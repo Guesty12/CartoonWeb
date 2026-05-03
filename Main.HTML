@@ -1,0 +1,767 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>Гриша и ноутбук | Клавиатурный тренажёр с уровнями и званиями</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            user-select: none;
+        }
+
+        body {
+            background: linear-gradient(145deg, #1e5a8a 0%, #0e3b5a 100%);
+            font-family: 'Segoe UI', 'Comic Neue', 'Comic Sans MS', 'Chalkboard SE', cursive, sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            padding: 20px;
+        }
+
+        .game-container {
+            max-width: 1300px;
+            width: 100%;
+            background: #fef7e0;
+            border-radius: 70px 70px 70px 40px;
+            box-shadow: 0 20px 35px rgba(0, 0, 0, 0.4), inset 0 1px 4px rgba(255,255,200,0.8);
+            overflow: hidden;
+            padding: 20px 25px 35px 25px;
+            transition: all 0.2s;
+            position: relative;
+        }
+
+        /* Всплывающее уведомление (тост) для новых званий и сброса */
+        .toast-notification {
+            position: fixed;
+            top: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: #2c2e3a;
+            color: #ffefb9;
+            padding: 14px 28px;
+            border-radius: 60px;
+            font-size: 1.4rem;
+            font-weight: bold;
+            box-shadow: 0 10px 20px rgba(0,0,0,0.3);
+            z-index: 2000;
+            backdrop-filter: blur(8px);
+            border-left: 8px solid #ffb347;
+            border-right: 8px solid #ffb347;
+            animation: fadeSlide 2.2s ease forwards;
+            pointer-events: none;
+            font-family: inherit;
+            text-align: center;
+            white-space: nowrap;
+        }
+        @keyframes fadeSlide {
+            0% { opacity: 0; transform: translateX(-50%) translateY(-30px); }
+            15% { opacity: 1; transform: translateX(-50%) translateY(0); }
+            85% { opacity: 1; transform: translateX(-50%) translateY(0); }
+            100% { opacity: 0; transform: translateX(-50%) translateY(-20px); visibility: hidden; }
+        }
+
+        .hero {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            background: #ffdd99;
+            padding: 10px 20px;
+            border-radius: 60px;
+            margin-bottom: 25px;
+            box-shadow: 0 8px 0 #b97f44;
+        }
+        .avatar {
+            background: #ffb347;
+            border-radius: 50%;
+            width: 70px;
+            height: 70px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 48px;
+            box-shadow: inset 0 -3px 0 #c45a1a, 0 5px 10px rgba(0,0,0,0.2);
+        }
+        .title-text h1 {
+            margin: 0;
+            font-size: 1.8rem;
+            color: #4a2a12;
+            text-shadow: 2px 2px 0 #ffcc88;
+        }
+        .title-text p {
+            margin: 0;
+            font-size: 1rem;
+            font-weight: bold;
+            color: #6b3a1c;
+        }
+
+        .top-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            gap: 15px;
+            flex-wrap: wrap;
+        }
+        .stats-preview {
+            background: #fff3cf;
+            border-radius: 50px;
+            padding: 8px 20px;
+            display: flex;
+            gap: 25px;
+            flex-wrap: wrap;
+            align-items: baseline;
+            flex: 2;
+            border: 2px solid #ffcd94;
+            font-weight: bold;
+        }
+        .stat-item {
+            background: #e6c394;
+            padding: 5px 18px;
+            border-radius: 40px;
+            font-size: 1.1rem;
+            color: #2d2b1f;
+            box-shadow: inset 0 1px 0 #fff2cf, 0 2px 0 #a5723e;
+        }
+        .stat-item span {
+            font-size: 1.7rem;
+            font-weight: bold;
+            color: #1e4d2e;
+            margin-left: 8px;
+        }
+        .rank-badge {
+            background: #c79a6e;
+            color: #fff2cf;
+            text-shadow: 1px 1px 0 #5a3a1a;
+        }
+        .settings-btn {
+            background: #bdd4ff;
+            border: none;
+            font-size: 1.3rem;
+            padding: 8px 22px;
+            border-radius: 50px;
+            font-weight: bold;
+            cursor: pointer;
+            box-shadow: 0 4px 0 #6b7a9e;
+            transition: 0.05s linear;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .settings-btn:active {
+            transform: translateY(2px);
+        }
+
+        /* Модальное окно настроек (только статистика) */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            background: rgba(0,0,0,0.75);
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+        }
+        .modal-card {
+            background: #fff8ed;
+            max-width: 480px;
+            width: 90%;
+            border-radius: 60px;
+            padding: 25px;
+            text-align: center;
+            box-shadow: 0 20px 30px black;
+            border: 4px solid #ffbc6e;
+        }
+        .modal-card h3 {
+            font-size: 2rem;
+            margin: 0 0 10px;
+            color: #4a2a12;
+        }
+        .stats-detail {
+            background: #f2e3c6;
+            padding: 15px;
+            border-radius: 40px;
+            margin: 15px 0;
+            font-size: 1.3rem;
+        }
+        .close-modal-btn {
+            background: #8aa6c9;
+            border: none;
+            padding: 12px 24px;
+            font-size: 1.2rem;
+            border-radius: 40px;
+            font-weight: bold;
+            margin-top: 10px;
+            cursor: pointer;
+        }
+
+        /* ДИАЛОГ ПОДТВЕРЖДЕНИЯ СБРОСА (под вопросом уровня) */
+        .reset-confirm-panel {
+            background: #fff0d8;
+            border-radius: 50px;
+            padding: 15px 20px;
+            margin: 10px 0 5px;
+            text-align: center;
+            border: 2px solid #ff9f4a;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+            animation: gentleFade 0.2s ease;
+        }
+        @keyframes gentleFade {
+            from { opacity: 0; transform: translateY(-10px);}
+            to { opacity: 1; transform: translateY(0);}
+        }
+        .reset-confirm-panel p {
+            font-size: 1.2rem;
+            font-weight: bold;
+            color: #b33c1c;
+            margin: 0 0 12px 0;
+        }
+        .confirm-buttons {
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+        }
+        .confirm-yes, .confirm-no {
+            border: none;
+            padding: 8px 24px;
+            font-size: 1.1rem;
+            border-radius: 40px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: 0.05s linear;
+        }
+        .confirm-yes {
+            background: #e67e22;
+            color: white;
+            box-shadow: 0 3px 0 #a14010;
+        }
+        .confirm-no {
+            background: #95a5a6;
+            color: white;
+            box-shadow: 0 3px 0 #5c6e6e;
+        }
+        .confirm-yes:active, .confirm-no:active {
+            transform: translateY(2px);
+            box-shadow: 0 1px 0;
+        }
+
+        .question-box {
+            background: #fff6e6;
+            border-radius: 55px;
+            padding: 20px;
+            text-align: center;
+            margin-bottom: 25px;
+            border: 3px dashed #ffac6f;
+        }
+        .question-text {
+            font-size: 1.9rem;
+            font-weight: bold;
+            background: #f6e2c1;
+            display: inline-block;
+            padding: 12px 28px;
+            border-radius: 50px;
+            color: #5c2e0e;
+            margin-bottom: 12px;
+        }
+        .hint {
+            font-size: 1.2rem;
+            color: #b4622a;
+            background: #ffefd0;
+            padding: 5px 12px;
+            border-radius: 28px;
+            display: inline-block;
+        }
+
+        .keyboard {
+            background: #3e2a21;
+            padding: 20px 15px;
+            border-radius: 45px;
+            margin: 20px 0;
+            box-shadow: inset 0 0 0 2px #8b694a, 0 15px 20px rgba(0,0,0,0.3);
+        }
+        .row {
+            display: flex;
+            justify-content: center;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-bottom: 10px;
+        }
+        .key {
+            background: #f5f0e0;
+            border-radius: 16px;
+            padding: 12px 18px;
+            font-size: 1.6rem;
+            font-weight: bold;
+            font-family: monospace;
+            min-width: 65px;
+            text-align: center;
+            box-shadow: 0 5px 0 #a08b70;
+            cursor: pointer;
+            transition: 0.05s linear;
+            color: #1f2a0e;
+        }
+        .key:active { transform: translateY(3px); box-shadow: 0 2px 0 #a08b70; }
+        .correct-highlight { background: #b7ffa9; box-shadow: 0 0 0 2px #2b6e1f; }
+        .wrong-flash { background: #ffaaaa; transition: 0.07s; }
+
+        .options-area {
+            display: flex;
+            justify-content: center;
+            gap: 20px;
+            flex-wrap: wrap;
+            margin: 20px 0 15px;
+        }
+        .option-btn {
+            background: #ffc285;
+            font-size: 1.5rem;
+            font-weight: bold;
+            padding: 14px 25px;
+            border: none;
+            border-radius: 60px;
+            font-family: monospace;
+            cursor: pointer;
+            box-shadow: 0 6px 0 #a5581c;
+            transition: 0.05s linear;
+            color: #3e2a1a;
+            min-width: 110px;
+        }
+        .option-btn:active { transform: translateY(3px); box-shadow: 0 2px 0 #a5581c; }
+        .message-area {
+            font-size: 1.3rem;
+            text-align: center;
+            background: #ffe3b5;
+            padding: 12px;
+            border-radius: 40px;
+            margin: 15px 0 0;
+            font-weight: bold;
+        }
+        footer {
+            font-size: 0.75rem;
+            text-align: center;
+            margin-top: 20px;
+            color: #ad8c62;
+        }
+        @media (max-width: 700px) {
+            .key { padding: 8px 12px; font-size: 1.2rem; min-width: 48px; }
+            .option-btn { font-size: 1rem; padding: 10px 15px; min-width: 80px; }
+            .question-text { font-size: 1.3rem; }
+            .stat-item span { font-size: 1.3rem; }
+            .toast-notification { font-size: 1rem; white-space: normal; width: 90%; text-align: center; }
+        }
+    </style>
+</head>
+<body>
+<div class="game-container" id="gameApp">
+    <div class="hero">
+        <div class="avatar">🐻‍💻</div>
+        <div class="title-text">
+            <h1>Гриша и ноутбук</h1>
+            <p>Кликни на правильную клавишу! Учим QWERTY и информатику</p>
+        </div>
+    </div>
+
+    <div class="top-bar">
+        <div class="stats-preview">
+            <div class="stat-item">📀 Уровень <span id="levelNum">1</span> / <span id="totalLevels">0</span></div>
+            <div class="stat-item">⭐ Очки знаний <span id="scoreValue">0</span></div>
+            <div class="stat-item rank-badge">🏅 Звание <span id="rankTitle">Новичок</span></div>
+        </div>
+        <button class="settings-btn" id="openSettingsBtn">⚙️ Меню</button>
+    </div>
+
+    <div class="question-box">
+        <div class="question-text" id="questionText"></div>
+        <div class="hint" id="hintText">💡 Нажми на верную кнопку из QWERTY ниже</div>
+        <!-- Диалог подтверждения сброса будет размещаться здесь динамически (под вопросом) -->
+        <div id="resetConfirmContainer"></div>
+    </div>
+
+    <div class="options-area" id="optionsContainer"></div>
+
+    <div class="keyboard" id="keyboardWrapper">
+        <div class="row">
+            <div class="key" data-key="Q">Q</div><div class="key" data-key="W">W</div><div class="key" data-key="E">E</div><div class="key" data-key="R">R</div><div class="key" data-key="T">T</div><div class="key" data-key="Y">Y</div><div class="key" data-key="U">U</div><div class="key" data-key="I">I</div><div class="key" data-key="O">O</div><div class="key" data-key="P">P</div>
+        </div>
+        <div class="row">
+            <div class="key" data-key="A">A</div><div class="key" data-key="S">S</div><div class="key" data-key="D">D</div><div class="key" data-key="F">F</div><div class="key" data-key="G">G</div><div class="key" data-key="H">H</div><div class="key" data-key="J">J</div><div class="key" data-key="K">K</div><div class="key" data-key="L">L</div>
+        </div>
+        <div class="row">
+            <div class="key" data-key="Z">Z</div><div class="key" data-key="X">X</div><div class="key" data-key="C">C</div><div class="key" data-key="V">V</div><div class="key" data-key="B">B</div><div class="key" data-key="N">N</div><div class="key" data-key="M">M</div>
+        </div>
+        <div class="row">
+            <div class="key" data-key="ENTER">⏎ Enter</div>
+            <div class="key" data-key="SPACE">␣ Space</div>
+            <div class="key" data-key="BACKSPACE">⌫ Backspace</div>
+            <div class="key" data-key="SHIFT">⇧ Shift</div>
+            <div class="key" data-key="CTRL">Ctrl</div>
+            <div class="key" data-key="ALT">Alt</div>
+            <div class="key" data-key="TAB">Tab</div>
+            <div class="key" data-key="CAPS LOCK">Caps</div>
+        </div>
+    </div>
+
+    <div class="message-area" id="messageBox">
+        ✨ Нажимай на кнопки! Проходи уровни, получай звания ✨
+    </div>
+    <footer>🐻 Гриша говорит: каждые 10 уровней — новое звание! Стань Мастером Клавиатуры!</footer>
+</div>
+
+<!-- Модальное окно статистики (только информация и закрыть) -->
+<div id="settingsModal" class="modal">
+    <div class="modal-card">
+        <h3>📊 Статистика</h3>
+        <div class="stats-detail">
+            <div>⭐ Очки знаний: <strong id="modalScore">0</strong></div>
+            <div>🏅 Текущее звание: <strong id="modalRank">Новичок</strong></div>
+            <div>📀 Пройдено уровней: <strong id="modalProgress">0</strong> / <span id="modalTotal">0</span></div>
+        </div>
+        <button class="close-modal-btn" id="closeModalBtn">Закрыть</button>
+    </div>
+</div>
+
+<script>
+    // ----- РАСШИРЕННАЯ БАЗА УРОВНЕЙ (60 уровней с QWERTY + системные клавиши) -----
+    const coreLevels = [
+        { question: "Какая клавиша используется для переключения между строчными и заглавными буквами?", correct: "CAPS LOCK", hint: "Часто моргает лампочкой" },
+        { question: "Клавиша, которая удаляет символы справа от курсора.", correct: "DELETE", hint: "Сокращённо Del" },
+        { question: "Какую клавишу нужно зажать, чтобы напечатать букву в верхнем регистре?", correct: "SHIFT", hint: "Есть левая и правая" },
+        { question: "Клавиша подтверждения ввода, перехода на новую строку.", correct: "ENTER", hint: "Раньше называлась Return" },
+        { question: "Какая клавиша отменяет последнее действие во многих программах (Ctrl+...)?", correct: "Z", hint: "Буква в конце алфавита" },
+        { question: "Сочетание с клавишей Ctrl для копирования.", correct: "C", hint: "Copy" },
+        { question: "Сочетание с Ctrl для вставки текста.", correct: "V", hint: "Insert? нет, это V" },
+        { question: "Клавиша вызова контекстного меню (на клавиатуре).", correct: "MENU", hint: "Иногда между правым Alt и Ctrl" },
+        { question: "Какая клавиша позволяет сделать скриншот экрана (Win + ...) ?", correct: "PRT SC", hint: "Print Screen" },
+        { question: "Клавиша, которая перемещает курсор в начало строки.", correct: "HOME", hint: "Домой" },
+        { question: "Клавиша для перемещения в конец строки.", correct: "END", hint: "Финиш" },
+        { question: "Какая клавиша используется для переключения между вкладками браузера (Ctrl+...)?", correct: "TAB", hint: "Табуляция" },
+        { question: "Клавиша удаления символа СЛЕВА от курсора (Backspace).", correct: "BACKSPACE", hint: "Стрелка влево с крестиком" },
+        { question: "Какая кнопка открывает меню Пуск в Windows?", correct: "WIN", hint: "Флажок Windows" },
+        { question: "Клавиша для перезагрузки компьютера (Ctrl+Alt+...)", correct: "DELETE", hint: "Три пальца" },
+        { question: "Где находится буква 'Й' в русской раскладке? Английская Q?", correct: "Q", hint: "Верхний левый ряд" },
+        { question: "Какая клавиша чаще всего используется для пробела?", correct: "SPACE", hint: "Самая длинная" },
+        { question: "Буква, которая в QWERTY находится рядом с W.", correct: "E", hint: "Между W и R" },
+        { question: "Эта клавиша блокирует цифровую панель (Num Lock).", correct: "NUM LOCK", hint: "Num Lock" },
+        { question: "Какая клавиша используется для поиска (Ctrl+...)?", correct: "F", hint: "Find" },
+        { question: "Сохранить файл Ctrl+...", correct: "S", hint: "Save" },
+        { question: "Открыть новое окно Ctrl+...", correct: "N", hint: "New" },
+        { question: "Закрыть текущую вкладку Ctrl+...", correct: "W", hint: "Close Window" },
+        { question: "Какая клавиша открывает диспетчер задач (Ctrl+Shift+...) ?", correct: "ESC", hint: "Escape" },
+        { question: "Клавиша для движения вверх по странице (Page Up).", correct: "PAGE UP", hint: "PgUp" },
+        { question: "Клавиша движения вниз по странице.", correct: "PAGE DOWN", hint: "PgDn" },
+        { question: "Какая буква в QWERTY находится между T и U?", correct: "Y", hint: "Средний ряд букв" },
+        { question: "Какая клавиша сбрасывает выделение / отменяет диалоговое окно?", correct: "ESC", hint: "Escape" },
+        { question: "Сочетание Ctrl + Alt + ... используется для специальных символов, но одна клавиша-модификатор.", correct: "ALT", hint: "Alternative" },
+        { question: "В информатике: какая клавиша используется для вставки режима замены текста (Overtype)?", correct: "INSERT", hint: "Ins" },
+        { question: "Какая буква находится слева от 'Y' на QWERTY?", correct: "T", hint: "Буква T" },
+        { question: "Клавиша для быстрого выделения всего (Ctrl+A) - какая буква?", correct: "A", hint: "All" },
+        { question: "Сочетание Ctrl + X — какая буква для вырезания?", correct: "X", hint: "Вырезать" },
+        { question: "Клавиша переключения раскладки (обычно Win+Space или Alt+Shift) но одна из клавиш-модификаторов?", correct: "ALT", hint: "Часто Alt+Shift" },
+        { question: "Клавиша для перехода в начало документа (Ctrl+Home) но главная клавиша Home?", correct: "HOME", hint: "Home" },
+        { question: "На ноутбуках часто есть Fn, но какая клавиша открывает 'Помощь' во многих программах (F1)?", correct: "F1", hint: "F1" },
+        { question: "Какая клавиша обновляет страницу (F5)?", correct: "F5", hint: "F5" },
+        { question: "Буква 'M' на QWERTY находится в каком ряду? (выбери саму букву)", correct: "M", hint: "Правый нижний ряд букв" },
+    ];
+    // Дополним до 60 уровней QWERTY
+    const extraKeys = ['B','N','U','I','O','P','L','K','J','H','G','F','D','S','A','Z','X','C','V','R','T','Y','W','Q','E'];
+    for(let i=0; i<25 && coreLevels.length<60; i++){
+        let letter = extraKeys[i % extraKeys.length];
+        coreLevels.push({
+            question: `Какая клавиша обозначена буквой "${letter}" на стандартной QWERTY-клавиатуре?`,
+            correct: letter,
+            hint: `Буква ${letter} в верхнем/среднем ряду`
+        });
+    }
+    while(coreLevels.length < 60) {
+        coreLevels.push({ question: "Какая клавиша используется для подтверждения (Enter)?", correct: "ENTER", hint: "Большая клавиша" });
+    }
+    const TOTAL_LEVELS = 60;
+    const levelsData = coreLevels.slice(0, TOTAL_LEVELS);
+    
+    // Система званий (каждые 10 уровней)
+    const rankTitles = [
+        { threshold: 0, name: "🌱 Новичок" },
+        { threshold: 10, name: "🔰 Знаток клавиш" },
+        { threshold: 20, name: "⌨️ Эксперт QWERTY" },
+        { threshold: 30, name: "⚡ Мастер ввода" },
+        { threshold: 40, name: "💻 Профессор информатики" },
+        { threshold: 50, name: "👑 Гуру клавиатуры" },
+        { threshold: 60, name: "🏆 ГРАНД-МАГ КОМПЬЮТЕРОВ" }
+    ];
+    
+    function getRankByScore(scoreVal) {
+        let best = rankTitles[0];
+        for(let r of rankTitles) {
+            if(scoreVal >= r.threshold) best = r;
+            else break;
+        }
+        return best.name;
+    }
+    
+    const allPossibleKeys = [
+        'Q','W','E','R','T','Y','U','I','O','P','A','S','D','F','G','H','J','K','L','Z','X','C','V','B','N','M',
+        'ENTER','SHIFT','CTRL','ALT','SPACE','BACKSPACE','DELETE','TAB','CAPS LOCK','ESC','WIN','PRT SC','INSERT',
+        'HOME','END','PAGE UP','PAGE DOWN','NUM LOCK','MENU','F1','F2','F3','F4','F5'
+    ];
+    
+    // Игровое состояние
+    let currentLevel = 1;
+    let score = 0;
+    let levelCompleted = false;
+    let currentCorrectKey = "";
+    let currentOptions = [];
+    let lastRank = getRankByScore(0);
+    
+    // DOM элементы
+    const levelNumSpan = document.getElementById('levelNum');
+    const totalLevelsSpan = document.getElementById('totalLevels');
+    const scoreSpan = document.getElementById('scoreValue');
+    const rankSpan = document.getElementById('rankTitle');
+    const questionTextDiv = document.getElementById('questionText');
+    const hintSpan = document.getElementById('hintText');
+    const optionsContainer = document.getElementById('optionsContainer');
+    const messageBox = document.getElementById('messageBox');
+    const openSettingsBtn = document.getElementById('openSettingsBtn');
+    const modal = document.getElementById('settingsModal');
+    const modalScore = document.getElementById('modalScore');
+    const modalRank = document.getElementById('modalRank');
+    const modalProgress = document.getElementById('modalProgress');
+    const modalTotalSpan = document.getElementById('modalTotal');
+    const closeModalBtn = document.getElementById('closeModalBtn');
+    const resetConfirmContainer = document.getElementById('resetConfirmContainer');
+    
+    totalLevelsSpan.innerText = TOTAL_LEVELS;
+    modalTotalSpan.innerText = TOTAL_LEVELS;
+    
+    function showToast(message, isError = false) {
+        const existingToast = document.querySelector('.toast-notification');
+        if(existingToast) existingToast.remove();
+        const toast = document.createElement('div');
+        toast.className = 'toast-notification';
+        toast.textContent = message;
+        if(isError) toast.style.background = "#8b3c3c";
+        document.body.appendChild(toast);
+        setTimeout(() => { if(toast && toast.remove) toast.remove(); }, 2200);
+    }
+    
+    function checkAndNotifyRankChange(newScore) {
+        const newRank = getRankByScore(newScore);
+        if(newRank !== lastRank) {
+            showToast(`✨ НОВОЕ ЗВАНИЕ! ✨ ${newRank} ✨`);
+            lastRank = newRank;
+        }
+        rankSpan.innerText = newRank;
+        if(modalRank) modalRank.innerText = newRank;
+    }
+    
+    function updateUIStats() {
+        scoreSpan.innerText = score;
+        levelNumSpan.innerText = currentLevel;
+        const currentRank = getRankByScore(score);
+        rankSpan.innerText = currentRank;
+        if(modalScore) modalScore.innerText = score;
+        if(modalRank) modalRank.innerText = currentRank;
+        if(modalProgress) modalProgress.innerText = score;
+        checkAndNotifyRankChange(score);
+    }
+    
+    function generateWrongOptions(correct, excludeSet = new Set()) {
+        const candidates = allPossibleKeys.filter(k => k !== correct && !excludeSet.has(k));
+        for (let i = candidates.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [candidates[i], candidates[j]] = [candidates[j], candidates[i]];
+        }
+        return candidates.slice(0, 3);
+    }
+    
+    function renderOptionsButtons() {
+        optionsContainer.innerHTML = '';
+        currentOptions.forEach(opt => {
+            const btn = document.createElement('button');
+            btn.className = 'option-btn';
+            let displayText = opt;
+            const specialMap = {
+                'SPACE':'␣ ПРОБЕЛ','ENTER':'⏎ ENTER','SHIFT':'⇧ SHIFT','CTRL':'Ctrl','ALT':'Alt',
+                'BACKSPACE':'⌫ BACKSPACE','DELETE':'Del','CAPS LOCK':'Caps Lock','ESC':'Esc','TAB':'Tab ↹',
+                'WIN':'⊞ Win','PRT SC':'PrtSc','INSERT':'Ins','HOME':'Home','END':'End','PAGE UP':'PgUp',
+                'PAGE DOWN':'PgDn','NUM LOCK':'NumLk','MENU':'☰ Menu'
+            };
+            displayText = specialMap[opt] || opt;
+            btn.innerText = displayText;
+            btn.setAttribute('data-value', opt);
+            btn.addEventListener('click', (e) => checkAnswer(opt));
+            optionsContainer.appendChild(btn);
+        });
+    }
+    
+    function loadLevel() {
+        levelCompleted = false;
+        const levelIndex = currentLevel - 1;
+        const level = levelsData[levelIndex];
+        if (!level) { currentCorrectKey = "ENTER"; questionTextDiv.innerText = "Изучаем клавиатуру!"; hintSpan.innerText = "Выбери вариант"; }
+        else {
+            let rawCorrect = level.correct.toUpperCase().trim();
+            const normMap = { "PRTSC":"PRT SC","PAGEUP":"PAGE UP","PAGEDOWN":"PAGE DOWN","CAPSLOCK":"CAPS LOCK","NUMLOCK":"NUM LOCK" };
+            if(normMap[rawCorrect]) rawCorrect = normMap[rawCorrect];
+            currentCorrectKey = rawCorrect;
+            questionTextDiv.innerHTML = `📘 ${level.question}`;
+            hintSpan.innerHTML = `🔍 ${level.hint || "Выбери правильную клавишу!"}`;
+        }
+        const wrongs = generateWrongOptions(currentCorrectKey);
+        let opts = [currentCorrectKey, ...wrongs];
+        for (let i = opts.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [opts[i], opts[j]] = [opts[j], opts[i]];
+        }
+        currentOptions = opts;
+        renderOptionsButtons();
+        clearKeyboardHighlight();
+        messageBox.innerHTML = `🎈 Уровень ${currentLevel} из ${TOTAL_LEVELS}. Выбери верный вариант!`;
+        updateUIStats();
+        // Скрываем панель подтверждения при загрузке уровня
+        hideResetConfirmPanel();
+    }
+    
+    function checkAnswer(selectedKey) {
+        if (levelCompleted) { messageBox.innerHTML = "🏆 Уровень уже пройден! Переходи к следующему."; return; }
+        let selectedNorm = selectedKey.toUpperCase().trim();
+        const norm = { "PRTSC":"PRT SC","PAGEUP":"PAGE UP","PAGEDOWN":"PAGE DOWN","CAPSLOCK":"CAPS LOCK","NUMLOCK":"NUM LOCK" };
+        if(norm[selectedNorm]) selectedNorm = norm[selectedNorm];
+        const isCorrect = (selectedNorm === currentCorrectKey);
+        if (isCorrect) {
+            levelCompleted = true;
+            const oldScore = score;
+            score += 1;
+            updateUIStats();
+            if(getRankByScore(score) !== getRankByScore(oldScore)) checkAndNotifyRankChange(score);
+            messageBox.innerHTML = `✅ ПРАВИЛЬНО! +1 очко знаний! Уровень ${currentLevel} пройден. Переход...`;
+            flashCorrectFeedback();
+            setTimeout(() => goToNextLevel(), 1000);
+        } else {
+            messageBox.innerHTML = `❌ Неверно! "${selectedNorm}" — не подходит. Верная клавиша: ${currentCorrectKey}. Пробуй снова!`;
+            flashWrongFeedback(selectedNorm);
+        }
+    }
+    
+    function flashCorrectFeedback() {
+        document.querySelectorAll('.option-btn').forEach(btn => {
+            if(btn.getAttribute('data-value') === currentCorrectKey) {
+                btn.style.backgroundColor = "#a5e0a0";
+                setTimeout(() => btn.style.backgroundColor = "", 500);
+            }
+        });
+        highlightKeyOnKeyboard(currentCorrectKey, true);
+    }
+    
+    function flashWrongFeedback(wrongKey) {
+        document.querySelectorAll('.option-btn').forEach(btn => {
+            if(btn.getAttribute('data-value') === wrongKey) btn.style.backgroundColor = "#ffaaaa";
+            setTimeout(() => btn.style.backgroundColor = "", 400);
+        });
+        highlightKeyOnKeyboard(wrongKey, false);
+    }
+    
+    function highlightKeyOnKeyboard(key, isCorrect) {
+        const allKeys = document.querySelectorAll('.key');
+        allKeys.forEach(k => {
+            let val = k.getAttribute('data-key');
+            if(val === key || (key === "ENTER" && val === "ENTER") || (key === "SPACE" && val === "SPACE") || (key === "BACKSPACE" && val === "BACKSPACE")) {
+                if(isCorrect) { k.classList.add('correct-highlight'); setTimeout(() => k.classList.remove('correct-highlight'), 500); }
+                else { k.classList.add('wrong-flash'); setTimeout(() => k.classList.remove('wrong-flash'), 400); }
+            }
+        });
+    }
+    
+    function clearKeyboardHighlight() { document.querySelectorAll('.key').forEach(k => k.classList.remove('correct-highlight','wrong-flash')); }
+    
+    function goToNextLevel() {
+        if (currentLevel < TOTAL_LEVELS) {
+            currentLevel++;
+            loadLevel();
+        } else if (currentLevel === TOTAL_LEVELS && !levelCompleted) {
+            loadLevel();
+        } else if (currentLevel === TOTAL_LEVELS && levelCompleted) {
+            messageBox.innerHTML = "🏆 ПОЗДРАВЛЯЕМ! Ты прошел ВСЕ 60 уровней! Ты абсолютный чемпион! 🎉🎉🎉";
+        } else {
+            loadLevel();
+        }
+        updateUIStats();
+    }
+    
+    // Функции для панели подтверждения (под вопросом)
+    function showResetConfirmPanel() {
+        resetConfirmContainer.innerHTML = `
+            <div class="reset-confirm-panel">
+                <p>⚠️ ВНИМАНИЕ: Вы начнёте игру с самого начала! Прогресс будет потерян.</p>
+                <div class="confirm-buttons">
+                    <button class="confirm-yes" id="confirmResetYesBtn">✅ Да, сбросить</button>
+                    <button class="confirm-no" id="confirmResetNoBtn">❌ Отмена</button>
+                </div>
+            </div>
+        `;
+        const yesBtn = document.getElementById('confirmResetYesBtn');
+        const noBtn = document.getElementById('confirmResetNoBtn');
+        if(yesBtn) yesBtn.addEventListener('click', () => { performReset(); hideResetConfirmPanel(); });
+        if(noBtn) noBtn.addEventListener('click', () => hideResetConfirmPanel());
+    }
+    
+    function hideResetConfirmPanel() {
+        resetConfirmContainer.innerHTML = '';
+    }
+    
+    function performReset() {
+        currentLevel = 1;
+        score = 0;
+        levelCompleted = false;
+        lastRank = getRankByScore(0);
+        updateUIStats();
+        loadLevel();
+        showToast("🔄 Прогресс сброшен. Начинайте игру с первого уровня!", false);
+        messageBox.innerHTML = "🔄 Прогресс сброшен! Начинай с 1 уровня. Гриша ждёт твоих побед!";
+        clearKeyboardHighlight();
+    }
+    
+    // Кнопка сброса в меню больше не нужна — вынесли диалог на основную сцену, но в меню убираем кнопку сброса.
+    // Новое: при клике на шестерёнку показываем статистику. А сброс прогресса отдельно — через кнопку в шапке?
+    // Добавим кнопку сброса в панель статистики? Нет, по заданию диалог под вопросом. Сделаем отдельную кнопку сброса где-нибудь рядом с настройками.
+    // Чтобы пользователь мог вызвать подтверждение сброса — добавим кнопку «Сбросить» рядом с меню.
+    const resetGameBtn = document.createElement('button');
+    resetGameBtn.className = 'settings-btn';
+    resetGameBtn.style.background = '#ffaa88';
+    resetGameBtn.style.marginLeft = '8px';
+    resetGameBtn.innerHTML = '🗑️ Сброс';
+    resetGameBtn.addEventListener('click', () => showResetConfirmPanel());
+    const topBar = document.querySelector('.top-bar');
+    const settingsBtn = document.getElementById('openSettingsBtn');
+    topBar.appendChild(resetGameBtn);
+    
+    // Закрытие модального окна
+    closeModalBtn.addEventListener('click', () => { modal.style.display = 'none'; });
+    openSettingsBtn.onclick = () => {
+        updateUIStats();
+        modal.style.display = 'flex';
+    };
+    window.onclick = (e) => { if(e.target === modal) modal.style.display = 'none'; };
+    
+    function attachKeyboardEvents() {
+        document.querySelectorAll('.key').forEach(keyDiv => {
+            keyDiv.addEventListener('click', (e) => {
+                e.stopPropagation();
+                let keyValue = keyDiv.getAttribute('data-key');
+                if(keyValue) checkAnswer(keyValue);
+            });
+        });
+    }
+    
+    function init() {
+        loadLevel();
+        attachKeyboardEvents();
+        updateUIStats();
+        lastRank = getRankByScore(0);
+    }
+    init();
+</script>
+</body>
+</html>
